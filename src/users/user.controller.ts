@@ -62,7 +62,10 @@ export class UsersController {
   // UPDATE USER
   // ---------------------------
   @Put(':id')
-  async updateUser(@Param('id') id: string, @Body() user: Users): Promise<any> {
+  async updateUser(
+    @Param('id') id: string,
+    @Body() user: Partial<Users>,
+  ): Promise<any> {
     return this.userService.update(id, user);
   }
 

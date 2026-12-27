@@ -40,12 +40,15 @@ docker build -t sq-product-admin-server .
 
 ```bash
 docker run -p 3000:3000 \
+  --env-file .env \
   -e MONGODB_URI="your_mongodb_connection_string" \
   -v $(pwd)/uploads:/app/uploads \
   sq-product-admin-server
 ```
 
 ## Environment Variables
+
+Set `EMAIL_API_URL` to the email relay base URL in the deployed backend's runtime environment. The backend sends requests to `/send` on that relay. For a registry image, set the variable in the deployment configuration and recreate the container. If the relay uses a private address, verify connectivity from the backend container.
 
 You can customize environment variables in `docker-compose.yml`:
 

@@ -20,9 +20,11 @@ async function bootstrap() {
   const allowedOrigins = [
     ...parseOrigins(process.env.CORS_ORIGINS),
     'http://localhost:4200',
-    'http://localhost:35981',
+    'http://localhost:36693',
     'http://172.16.234.38:4401',
     'http://172.16.234.38:4400',
+    'http://202.59.140.135:4401',
+    'http://202.59.140.135:4400',
     'https://sq-products.jotno.dev',
     'https://sqp-admin.jotno.dev',
   ];

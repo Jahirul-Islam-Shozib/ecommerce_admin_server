@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -25,10 +27,68 @@ export class UserService {
     private readonly userModel: Model<UserDocument>,
   ) {}
 
+  private validatePassword(password?: string) {
+    if (password === undefined || password === null) return;
+    if (String(password).length < 6) {
+      throw new BadRequestException('Password must be at least 6 characters long');
+    }
+  }
+
+  private async ensureUniqueUser(
+    user: Partial<Users>,
+    excludeId?: string,
+  ): Promise<void> {
+    const checks: Array<{ field: keyof Users; value: any; message: string }> = [
+      {
+        field: 'employeeId',
+        value: user.employeeId,
+        message: 'A user with this employee ID already exists',
+      },
+      {
+        field: 'email',
+        value: user.email,
+        message: 'A user with this email already exists',
+      },
+      {
+        field: 'phone',
+        value: user.phone,
+        message: 'A user with this phone number already exists',
+      },
+    ];
+
+    for (const check of checks) {
+      if (
+        check.value === undefined ||
+        check.value === null ||
+        check.value === ''
+      )
+        continue;
+      const query: FilterQuery<UserDocument> = {
+        [check.field]: check.value,
+      } as any;
+      if (excludeId) query._id = { $ne: excludeId } as any;
+      const existing = await this.userModel
+        .findOne(query)
+        .select('_id')
+        .lean()
+        .exec();
+      if (existing) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          field: check.field,
+          message: check.message,
+        });
+      }
+    }
+  }
+
   // ---------------------------
   // CREATE USER
   // ---------------------------
   async create(user: Users): Promise<Users> {
+    this.validatePassword(user.password);
+    await this.ensureUniqueUser(user);
     const created = new this.userModel(user);
     return created.save();
   }
@@ -47,16 +107,17 @@ export class UserService {
   // ---------------------------
   // UPDATE USER
   // ---------------------------
-  async update(id: string, user: Users): Promise<Users> {
-    const updated = await this.userModel
-      .findByIdAndUpdate(id, user, { new: true })
-      .exec();
-
-    if (!updated) {
+  async update(id: string, user: Partial<Users>): Promise<Users> {
+    const existing = await this.userModel.findById(id).exec();
+    if (!existing) {
       throw new NotFoundException('User not found');
     }
 
-    return updated;
+    this.validatePassword(user.password);
+    await this.ensureUniqueUser(user, id);
+
+    Object.assign(existing, user);
+    return existing.save();
   }
 
   // ---------------------------
